@@ -1,0 +1,182 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="container-fluid">
+
+  <!-- Navbar -->
+  <nav class="navbar bg-white border shadow-sm sticky-top px-4 mb-4 rounded-4 z-1">
+    <nav aria-label="breadcrumb" class="w-100 mb-2">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item">
+          <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted"><i class="bi bi-house me-1"></i>Home</a>
+        </li>
+        <li class="breadcrumb-item active fw-semibold" aria-current="page">Areas</li>
+      </ol>
+    </nav>
+
+    <hr class="w-100 mt-0 mb-2 opacity-25" />
+
+    <div class="d-flex align-items-center gap-3">
+      <i class="bi bi-map text-success fs-2"></i>
+      <div>
+        <span class="fw-semibold d-block">Areas</span>
+        <span class="text-muted small">Spatial Inventory</span>
+      </div>
+      <div class="vr"></div>
+      <span class="badge bg-light text-dark border rounded-pill px-3 py-2">Total: {{ areas|length }}</span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <div class="dropdown">
+        <button class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-download me-1"></i>Export
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item"><i class="bi bi-file-pdf text-danger me-2"></i>PDF</a></li>
+          <li><a class="dropdown-item"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel</a></li>
+          <li><a class="dropdown-item"><i class="bi bi-file-earmark-csv text-primary me-2"></i>CSV</a></li>
+        </ul>
+      </div>
+      <a href="#" class="btn btn-sm btn-light border d-flex align-items-center gap-2">
+        <i class="bi bi-plus-lg"></i>
+        <span class="small fw-semibold">Add Area</span>
+      </a>
+      <button class="btn btn-sm btn-light border"><i class="bi bi-funnel"></i></button>
+    </div>
+  </nav>
+
+  <!-- Results + View Toggle -->
+  <div class="d-flex justify-content-between align-items-center px-3 mb-3 z-1">
+    <span class="text-muted small">Showing {{ areas|length }} areas</span>
+    <div class="btn-group btn-group-sm">
+      <button class="btn btn-light border active z-0"><i class="bi bi-grid-3x3-gap-fill"></i></button>
+      <button class="btn btn-light border"><i class="bi bi-list-ul"></i></button>
+    </div>
+  </div>
+
+  <!-- Cards -->
+  <div class="px-3">
+    <div class="row g-3" data-masonry='{"percentPosition": true, "horizontalOrder": true}'>
+      {% for area in areas %}
+      <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+        <div class="card card-spatial h-100 shadow rounded-4 overflow-hidden">
+
+          <!-- Header -->
+          <div class="card-header bg-transparent border-0 pt-3 pb-1">
+            <span class="badge bg-light text-dark border rounded mb-2 fs-6">#{{ forloop.counter }}</span>
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-map text-success fs-5"></i>
+              <span class="text-muted small">{{ area.city.name|capfirst }}</span>/<span class="fw-bold small">{{ area.name|capfirst }}</span>
+            </div>
+          </div>
+
+          <!-- Buildings stat -->
+          <div class="card-body py-2">
+            <div class="row g-1 text-center">
+              <div class="col-12">
+                <div class="bg-light border rounded p-2">
+                  <span class="fw-semibold small d-block">{{ area.buildings_count }}</span>
+                  <span class="text-muted small">Buildings</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Devices -->
+          <div class="px-3 pb-2">
+            <p class="text-muted small mb-1">Devices</p>
+
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-pc-display text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Desktops</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.desktops_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-display text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">All-in-Ones</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.allinones_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-laptop text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Laptops</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.laptops_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-server text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Servers</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.servers_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-keyboard text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Peripherals</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.peripherals_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-printer text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Printers</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.printers_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-battery-charging text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">UPS</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.ups_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-hdd-network text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Switches</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.switches_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-wifi text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Access Points</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.accesspoints_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+              <i class="bi bi-telephone text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Phones</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.phones_count }}</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 py-1">
+              <i class="bi bi-ethernet text-secondary small"></i>
+              <span class="text-muted small flex-grow-1">Sockets</span>
+              <span class="badge bg-light text-muted border rounded">{{ area.sockets_count }}</span>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="card-footer bg-transparent d-flex justify-content-between align-items-center py-2">
+            <span class="small text-muted">
+              <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+               </div>
+            </span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1 px-2 py-1">
+                <i class="bi bi-pencil-fill" style="font-size: .7rem;"></i>
+                <span style="font-size: .75rem;">Edit</span>
+              </button>
+              <button class="btn btn-sm btn-outline-danger rounded-3 d-flex align-items-center gap-1 px-2 py-1">
+                <i class="bi bi-trash-fill" style="font-size: .7rem;"></i>
+                <span style="font-size: .75rem;">Delete</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+{% empty %}
+      <div class="col-12">
+        <div class="alert alert-info text-center py-5">
+          <i class="bi bi-map fs-1 d-block mb-3"></i>
+          <h5>No Areas Found</h5>
+          <p class="text-muted">There are no areas in the inventory yet.</p>
+          <a href="#" class="btn btn-primary mt-3">Add Your First area</a>
+        </div>
+      </div>
+      {% endfor %}    </div>
+  </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,554 @@
+{% load static %}
+{% load crispy_forms_tags %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Bootstrap CSS (Cosmo Theme) -->
+    <link rel="stylesheet" href="https://bootswatch.com/5/cosmo/bootstrap.min.css">
+    
+    <!-- Chart.js for ping statistics visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Custom CSS (minimal) -->
+    <link rel="stylesheet" href="{% static 'inventory/css/base.css' %}">
+    
+    <style>
+        /* Ping stats */
+        .ping-stat-badge {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .ping-stat-badge:hover {
+            transform: translateY(-1px);
+            background-color: rgba(0,0,0,0.05) !important;
+        }
+        .online-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.6; }
+            100% { opacity: 1; }
+        }
+        .dropdown-stat {
+            min-width: 340px;
+            padding: 0.75rem;
+        }
+        .stat-number {
+            font-weight: 700;
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        /* ── Navbar tweaks ── */
+        .main-navbar {
+            padding-top: 0.35rem;
+            padding-bottom: 0.35rem;
+        }
+
+        /* Category nav buttons — subtle outlined style */
+        .nav-cat-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.3rem 0.85rem;
+            border-radius: 6px;
+            border: 1.5px solid transparent;
+            background: transparent;
+            transition: background 0.15s, border-color 0.15s;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .nav-cat-btn.spatial   { color: var(--bs-success); border-color: var(--bs-success); }
+        .nav-cat-btn.organic   { color: var(--bs-warning); border-color: var(--bs-warning); }
+        .nav-cat-btn.hardware  { color: var(--bs-primary); border-color: var(--bs-primary); }
+
+        .nav-cat-btn.spatial:hover,
+        .nav-cat-btn.spatial.show  { background: rgba(var(--bs-success-rgb), 0.08); }
+        .nav-cat-btn.organic:hover,
+        .nav-cat-btn.organic.show  { background: rgba(var(--bs-warning-rgb), 0.10); }
+        .nav-cat-btn.hardware:hover,
+        .nav-cat-btn.hardware.show { background: rgba(var(--bs-primary-rgb), 0.08); }
+
+        /* Quick-link nav items */
+        .nav-quick .nav-link {
+            font-size: 0.875rem;
+            font-weight: 500;
+            padding: 0.3rem 0.6rem;
+            color: var(--bs-secondary-color);
+        }
+        .nav-quick .nav-link:hover { color: var(--bs-body-color); }
+    </style>
+</head>
+
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+
+    <!-- ========== TOP BAR ========== -->
+    <div class="border-bottom bg-body py-1 shadow-sm">
+        <div class="site-container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3 small text-secondary">
+                <span class="d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-person-circle opacity-50"></i>
+                    <span>George Bres</span>
+                </span>
+                <span class="vr d-none d-sm-inline-block"></span>
+                <span class="d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-organization opacity-50"></i>
+                    <span>Gen.Directorate of IT</span>
+                </span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a href="#" class="small text-decoration-none text-muted d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-box-arrow-left"></i> Sign in
+                </a>
+                <span class="vr"></span>
+                <a href="#" class="small text-decoration-none text-primary d-inline-flex align-items-center gap-1">
+                    <i class="bi bi-box-arrow-right"></i> Sign out
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MAIN STICKY NAVBAR ========== -->
+    <nav class="navbar navbar-expand-xl bg-body border-bottom shadow-sm main-navbar">
+        <div class="site-container w-100 d-flex align-items-center gap-5 py-1">
+
+            <!-- Brand -->
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold me-0" href="{% url 'dashboard' %}">
+                <img src="{% static 'inventory/images/it-manager.png' %}" alt="home" width="30" height="30" class="rounded-2">
+                <span class="fs-6">Inventory</span>
+            </a>
+
+            <!-- Mobile Action Buttons -->
+            <div class="d-flex d-xl-none align-items-center gap-2 ms-auto">
+                <button class="btn btn-outline-secondary rounded-circle p-2 lh-1 d-flex align-items-center" 
+                        data-bs-toggle="offcanvas" 
+                        data-bs-target="#mobileSearch" 
+                        aria-label="Search">
+                    <i class="bi bi-search fs-5"></i>
+                </button>
+                <button class="navbar-toggler border-0" 
+                        type="button" 
+                        data-bs-toggle="offcanvas" 
+                        data-bs-target="#mobileNav" 
+                        aria-label="Menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+
+            <!-- Desktop Navigation -->
+            <div class="collapse navbar-collapse" id="main-nav">
+                <ul class="navbar-nav align-items-center gap-2 me-auto">
+
+                    <!-- Spatial -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-cat-btn spatial dropdown-toggle"
+                           href="#" 
+                           data-bs-toggle="dropdown" 
+                           aria-expanded="false">
+                            <i class="bi bi-geo-alt-fill"></i> Spatial
+                        </a>
+                        <ul class="dropdown-menu rounded-4 border-0 shadow-lg p-2 mt-2" style="min-width: 260px;">
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3 pt-1">📍 Locations</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'cities-list' %}"><i class="bi bi-geo-alt-fill me-2 text-success"></i>Cities</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'areas-list' %}"><i class="bi bi-map-fill me-2 text-success"></i>Areas</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'buildings-list' %}"><i class="bi bi-building me-2 text-success"></i>Buildings</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'floors-list' %}"><i class="bi bi-layers-fill me-2 text-success"></i>Floors</a></li>
+                            <li><hr class="dropdown-divider my-2"></li>
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">🏢 Spaces</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'common-areas-list' %}"><i class="bi bi-grid me-2 text-success"></i>Common Areas</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'rooms-list' %}"><i class="bi bi-door-open-fill me-2 text-success"></i>Rooms</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'spaces-list' %}"><i class="bi bi-grid-3x3-gap-fill me-2 text-success"></i>Spaces</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'sockets-list' %}"><i class="bi bi-ethernet me-2 text-success"></i>Sockets</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Organic -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-cat-btn organic dropdown-toggle"
+                           href="#" 
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <i class="bi bi-diagram-3-fill"></i> Organic
+                        </a>
+                        <ul class="dropdown-menu rounded-4 border-0 shadow-lg p-2 mt-2" style="min-width: 260px;">
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">🏛 Structure</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'general-directorates-list' %}"><i class="bi bi-diagram-3-fill me-2 text-warning"></i>General Directorate</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'directorates-list' %}"><i class="bi bi-diagram-2-fill me-2 text-warning"></i>Directorate</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'departments-list' %}"><i class="bi bi-diagram-3 me-2 text-warning"></i>Department</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'offices-list' %}"><i class="bi bi-briefcase-fill me-2 text-warning"></i>Office</a></li>
+                            <li><hr class="dropdown-divider my-2"></li>
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">👥 Personnel</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'users-list' %}"><i class="bi bi-people-fill me-2 text-warning"></i>Users</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'assignments-list' %}"><i class="bi bi-clipboard-check me-2 text-warning"></i>Assignments</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Hardware -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-cat-btn hardware dropdown-toggle"
+                           href="#" 
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <i class="bi bi-pc-display"></i> Hardware
+                        </a>
+                        <ul class="dropdown-menu rounded-4 border-0 shadow-lg p-2 mt-2" style="min-width: 270px;">
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">💻 Computers</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'desktops-list' %}"><i class="bi bi-pc-display me-2 text-primary"></i>Desktops</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'allInOnes-list' %}"><i class="bi bi-display me-2 text-primary"></i>All-In-Ones</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'laptops-list' %}"><i class="bi bi-laptop me-2 text-primary"></i>Laptops</a></li>
+                            <li><hr class="dropdown-divider my-2"></li>
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">🌐 Network</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'servers-list' %}"><i class="bi bi-hdd-rack-fill me-2 text-primary"></i>Servers</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'switches-list' %}"><i class="bi bi-hdd-rack me-2 text-primary"></i>Switches</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'access-points-list' %}"><i class="bi bi-router-fill me-2 text-primary"></i>Access Points</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'phones-list' %}"><i class="bi bi-telephone me-2 text-primary"></i>Phones</a></li>
+                            <li><hr class="dropdown-divider my-2"></li>
+                            <li class="dropdown-header text-uppercase small fw-bold text-secondary px-3">🖨 Peripherals</li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'printers-list' %}"><i class="bi bi-printer-fill me-2 text-primary"></i>Printers</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'upses-list' %}"><i class="bi bi-battery-charging me-2 text-primary"></i>UPSes</a></li>
+                            <li><a class="dropdown-item rounded-3 py-2" href="{% url 'peripherals-list' %}"><i class="bi bi-usb-symbol me-2 text-primary"></i>Peripherals</a></li>
+                        </ul>
+                    </li>
+
+                    <!-- Quick Links -->
+                    <li class="nav-item nav-quick"><a href="{% url 'map' %}" class="nav-link"><i class="bi bi-trash me-1"></i>Deleted Items</a></li>
+
+                    <li class="nav-item nav-quick"><a href="{% url 'map' %}" class="nav-link"><i class="bi bi-map me-1"></i>Map</a></li>
+                    <li class="nav-item nav-quick"><a href="{% url 'queries-list' %}" class="nav-link"><i class="bi bi-search me-1"></i>Queries</a></li>
+                    <li class="nav-item nav-quick"><a href="" class="nav-link"><i class="bi bi-bar-chart-line me-1"></i>Statistics</a></li>
+                    <li class="nav-item nav-quick"><a href="" class="nav-link"><i class="bi bi-dice-2 me-1"></i>Model Prediction</a></li>
+
+                    <li class="nav-item nav-quick"><a href="#export" class="nav-link"><i class="bi bi-box-arrow-up me-1"></i>Db dump</a></li>
+                </ul>
+
+                <!-- Desktop Search -->
+                <form class="d-flex" role="search">
+                    <div class="position-relative">
+                        <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-secondary" style="font-size:0.8rem;"></i>
+                        <input class="form-control form-control-sm rounded-pill ps-5 pe-3" 
+                               type="search" 
+                               placeholder="Search..." 
+                               aria-label="Search" 
+                               style="width: 190px;">
+                    </div>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ========== MOBILE OFF-CANVAS MENU ========== -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+        <div class="offcanvas-header border-bottom bg-light">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-layers fs-4 text-primary"></i>
+                <span class="fw-bold fs-5" id="mobileNavLabel">Inventory</span>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body px-0">
+            
+            <!-- Mobile Ping Stats Summary -->
+            <div class="px-3 mb-3">
+                <div class="bg-light rounded-3 p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="fw-semibold">
+                            <i class="bi bi-activity text-success"></i> Network Status
+                        </span>
+                        <span class="badge bg-secondary" id="mobileLastPing">Now</span>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-3 text-center">
+                            <div class="small text-secondary">Online</div>
+                            <div class="fw-bold text-success" id="mobileOnline">0</div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="small text-secondary">Offline</div>
+                            <div class="fw-bold text-danger" id="mobileOffline">0</div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="small text-secondary">Total</div>
+                            <div class="fw-bold" id="mobileTotal">0</div>
+                        </div>
+                        <div class="col-3 text-center">
+                            <div class="small text-secondary">Uptime</div>
+                            <div class="fw-bold text-info" id="mobileUptime">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="accordion accordion-flush" id="mobileAccordion">
+                
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold text-success" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#mobSpatial">
+                            <i class="bi bi-geo-alt-fill me-2"></i> Spatial
+                        </button>
+                    </h2>
+                    <div id="mobSpatial" class="accordion-collapse collapse" data-bs-parent="#mobileAccordion">
+                        <div class="accordion-body pt-0 pb-3 ps-4">
+                            <div class="small text-uppercase text-secondary fw-semibold mt-2 mb-1">Locations</div>
+                            <div class="d-flex flex-column gap-2 mb-3">
+                                <a href="{% url 'cities-list' %}" class="text-decoration-none text-dark"><i class="bi bi-geo-alt-fill me-2 text-success"></i>Cities</a>
+                                <a href="{% url 'areas-list' %}" class="text-decoration-none text-dark"><i class="bi bi-map-fill me-2 text-success"></i>Areas</a>
+                                <a href="{% url 'buildings-list' %}" class="text-decoration-none text-dark"><i class="bi bi-building me-2 text-success"></i>Buildings</a>
+                                <a href="{% url 'floors-list' %}" class="text-decoration-none text-dark"><i class="bi bi-layers-fill me-2 text-success"></i>Floors</a>
+                            </div>
+                            <div class="small text-uppercase text-secondary fw-semibold mb-1">Spaces</div>
+                            <div class="d-flex flex-column gap-2">
+                                <a href="{% url 'common-areas-list' %}" class="text-decoration-none text-dark"><i class="bi bi-grid me-2 text-success"></i>Common Areas</a>
+                                <a href="{% url 'rooms-list' %}" class="text-decoration-none text-dark"><i class="bi bi-door-open-fill me-2 text-success"></i>Rooms</a>
+                                <a href="{% url 'spaces-list' %}" class="text-decoration-none text-dark"><i class="bi bi-grid-3x3-gap-fill me-2 text-success"></i>Spaces</a>
+                                <a href="{% url 'sockets-list' %}" class="text-decoration-none text-dark"><i class="bi bi-ethernet me-2 text-success"></i>Sockets</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold text-warning" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#mobOrganic">
+                            <i class="bi bi-diagram-3-fill me-2"></i> Organic
+                        </button>
+                    </h2>
+                    <div id="mobOrganic" class="accordion-collapse collapse" data-bs-parent="#mobileAccordion">
+                        <div class="accordion-body pt-0 pb-3 ps-4">
+                            <div class="small text-uppercase text-secondary fw-semibold mt-2 mb-1">Structure</div>
+                            <div class="d-flex flex-column gap-2 mb-3">
+                                <a href="{% url 'general-directorates-list' %}" class="text-decoration-none text-dark"><i class="bi bi-diagram-3-fill me-2 text-warning"></i>General Directorate</a>
+                                <a href="{% url 'directorates-list' %}" class="text-decoration-none text-dark"><i class="bi bi-diagram-2-fill me-2 text-warning"></i>Directorate</a>
+                                <a href="{% url 'departments-list' %}" class="text-decoration-none text-dark"><i class="bi bi-diagram-3 me-2 text-warning"></i>Department</a>
+                                <a href="{% url 'offices-list' %}" class="text-decoration-none text-dark"><i class="bi bi-briefcase-fill me-2 text-warning"></i>Office</a>
+                            </div>
+                            <div class="small text-uppercase text-secondary fw-semibold mb-1">Personnel</div>
+                            <div class="d-flex flex-column gap-2">
+                                <a href="{% url 'users-list' %}" class="text-decoration-none text-dark"><i class="bi bi-people-fill me-2 text-warning"></i>Users</a>
+                                <a href="{% url 'assignments-list' %}" class="text-decoration-none text-dark"><i class="bi bi-clipboard-check me-2 text-warning"></i>Assignments</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accordion-item border-0">
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed fw-semibold text-primary" 
+                                type="button" 
+                                data-bs-toggle="collapse" 
+                                data-bs-target="#mobHardware">
+                            <i class="bi bi-pc-display me-2"></i> Hardware
+                        </button>
+                    </h2>
+                    <div id="mobHardware" class="accordion-collapse collapse" data-bs-parent="#mobileAccordion">
+                        <div class="accordion-body pt-0 pb-3 ps-4">
+                            <div class="small text-uppercase text-secondary fw-semibold mt-2 mb-1">Computers</div>
+                            <div class="d-flex flex-column gap-2 mb-3">
+                                <a href="{% url 'desktops-list' %}" class="text-decoration-none text-dark"><i class="bi bi-pc-display me-2 text-primary"></i>Desktops</a>
+                                <a href="{% url 'allInOnes-list' %}" class="text-decoration-none text-dark"><i class="bi bi-display me-2 text-primary"></i>All-In-Ones</a>
+                                <a href="{% url 'laptops-list' %}" class="text-decoration-none text-dark"><i class="bi bi-laptop me-2 text-primary"></i>Laptops</a>
+                            </div>
+                            <div class="small text-uppercase text-secondary fw-semibold mb-1">Network</div>
+                            <div class="d-flex flex-column gap-2 mb-3">
+                                <a href="{% url 'servers-list' %}" class="text-decoration-none text-dark"><i class="bi bi-hdd-rack-fill me-2 text-primary"></i>Servers</a>
+                                <a href="{% url 'switches-list' %}" class="text-decoration-none text-dark"><i class="bi bi-hdd-rack me-2 text-primary"></i>Switches</a>
+                                <a href="{% url 'access-points-list' %}" class="text-decoration-none text-dark"><i class="bi bi-router-fill me-2 text-primary"></i>Access Points</a>
+                                <a href="{% url 'phones-list' %}" class="text-decoration-none text-dark"><i class="bi bi-telephone me-2 text-primary"></i>Phones</a>
+                            </div>
+                            <div class="small text-uppercase text-secondary fw-semibold mb-1">Peripherals</div>
+                            <div class="d-flex flex-column gap-2">
+                                <a href="{% url 'printers-list' %}" class="text-decoration-none text-dark"><i class="bi bi-printer-fill me-2 text-primary"></i>Printers</a>
+                                <a href="{% url 'upses-list' %}" class="text-decoration-none text-dark"><i class="bi bi-battery-charging me-2 text-primary"></i>UPSes</a>
+                                <a href="{% url 'peripherals-list' %}" class="text-decoration-none text-dark"><i class="bi bi-usb-symbol me-2 text-primary"></i>Peripherals</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-3">
+            
+            <div class="px-3 d-flex flex-column gap-2">
+                <a href="{% url 'map' %}" class="text-decoration-none text-dark py-1"><i class="bi bi-map me-2"></i>Map</a>
+                <a href="{% url 'queries-list' %}" class="text-decoration-none text-dark py-1"><i class="bi bi-search me-2"></i>Queries</a>
+                <a href="#export" class="text-decoration-none text-dark py-1"><i class="bi bi-box-arrow-up me-2"></i>Export</a>
+            </div>
+            
+            <hr class="my-3">
+            
+            <div class="d-flex align-items-center gap-3 px-3 mt-2">
+                <i class="bi bi-person-circle fs-2 text-secondary"></i>
+                <div>
+                    <div class="fw-semibold">George Bres</div>
+                    <div class="small text-secondary">Municipality of Athens</div>
+                </div>
+                <a href="#" class="ms-auto text-danger" title="Sign out"><i class="bi bi-box-arrow-right fs-5"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== MOBILE SEARCH OFFCANVAS ========== -->
+    <div class="offcanvas offcanvas-top" tabindex="-1" id="mobileSearch">
+        <div class="offcanvas-body d-flex align-items-center gap-2 p-3 bg-light">
+            <div class="position-relative flex-grow-1">
+                <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
+                <input class="form-control rounded-pill ps-5 py-2" 
+                       type="search" 
+                       placeholder="Search anything..." 
+                       aria-label="Search">
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="offcanvas">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== MAIN CONTENT AREA ========== -->
+    <div class="flex-grow-1 d-flex flex-column">
+        <div class="site-container flex-grow-1 d-flex flex-column">
+            <div class="wrapper flex-grow-1 bg-body border border-top-0 rounded-bottom-4 p-3 shadow-sm">
+                {% block content %}
+                {% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== FOOTER ========== -->
+    <footer class="bg-white border-top mt-auto py-3">
+        <div class="site-container">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <span class="fw-semibold small">Inventory Manager</span>
+                    <div class="footer-divider"></div>
+                    <span class="small text-secondary footer-version">v2.0.0</span>
+                    <div class="footer-divider d-none d-sm-inline-block"></div>
+                    <span class="small text-secondary">&copy; {% now "Y" %} Municipality IT</span>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <a href="#" class="small text-secondary text-decoration-none d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-envelope"></i> Support
+                    </a>
+                    <a href="#" class="small text-secondary text-decoration-none d-inline-flex align-items-center gap-1">
+                        <i class="bi bi-file-text"></i> Docs
+                    </a>
+                    <div class="footer-divider"></div>
+                    <a href="https://github.com/bres" target="_blank" class="small text-secondary text-decoration-none">
+                        GitHub
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========== SCRIPTS ========== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/masonry-layout@4/dist/masonry.pkgd.min.js"></script>
+    
+    <script>
+        let miniChart;
+        
+        const areaData = {
+            all: { online: 187, offline: 23, total: 210, history: [185, 186, 184, 187, 188, 186, 187, 189, 187, 186, 187, 188] },
+            athens: { online: 98, offline: 12, total: 110, history: [97, 98, 96, 98, 99, 97, 98, 100, 98, 97, 98, 99] },
+            thessaloniki: { online: 45, offline: 5, total: 50, history: [44, 45, 44, 45, 46, 45, 44, 45, 45, 46, 45, 44] },
+            patras: { online: 28, offline: 4, total: 32, history: [27, 28, 27, 28, 29, 28, 27, 28, 28, 29, 28, 27] },
+            heraklion: { online: 16, offline: 2, total: 18, history: [15, 16, 15, 16, 17, 16, 15, 16, 16, 17, 16, 15] }
+        };
+        
+        function updateStats() {
+            const area = document.getElementById('areaSelect') ? document.getElementById('areaSelect').value : 'all';
+            const period = document.getElementById('periodSelect') ? document.getElementById('periodSelect').value : '15min';
+            const data = areaData[area];
+            
+            const uptimePercent = ((data.online / data.total) * 100).toFixed(1);
+
+            ['onlineCount','dropdownOnline','mobileOnline'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).textContent = data.online; });
+            ['offlineCount','dropdownOffline','mobileOffline'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).textContent = data.offline; });
+            ['totalCount','dropdownTotal','mobileTotal'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).textContent = data.total; });
+            ['uptimePercent','dropdownUptime','mobileUptime'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).textContent = uptimePercent + '%'; });
+            
+            const periodMap = { '5min':'5 min ago','15min':'15 min ago','30min':'30 min ago','1hour':'1 hour ago','24hour':'24 hours ago' };
+            const timeText = periodMap[period] || 'Just now';
+            if(document.getElementById('lastPingTimeBadge')) document.getElementById('lastPingTimeBadge').textContent = `Updated ${timeText}`;
+            if(document.getElementById('mobileLastPing')) document.getElementById('mobileLastPing').textContent = timeText;
+            
+            updateMiniChart(data.history);
+        }
+        
+        function updateMiniChart(historyData) {
+            const canvas = document.getElementById('miniPingChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (miniChart) miniChart.destroy();
+            miniChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(historyData.length).fill(''),
+                    datasets: [{ data: historyData, borderColor: 'rgb(40,167,69)', backgroundColor: 'rgba(40,167,69,0.1)', borderWidth: 2, fill: true, tension: 0.4, pointRadius: 2, pointHoverRadius: 4 }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+            });
+        }
+        
+        function startRealTimeUpdates() {
+            setInterval(() => {
+                const area = document.getElementById('areaSelect') ? document.getElementById('areaSelect').value : 'all';
+                const data = areaData[area];
+                const fluctuation = Math.floor(Math.random() * 5) - 2;
+                data.online = Math.max(0, Math.min(data.total, data.online + fluctuation));
+                data.offline = data.total - data.online;
+                data.history.push(data.online);
+                if (data.history.length > 12) data.history.shift();
+                updateStats();
+            }, 30000);
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            updateStats();
+            startRealTimeUpdates();
+        });
+        
+        ['areaSelect','periodSelect'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', updateStats);
+        });
+        const refreshBtn = document.getElementById('refreshStatsBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', updateStats);
+        
+        document.querySelectorAll('#mobileNav .accordion-body a, #mobileNav .px-3 a').forEach(link => {
+            link.addEventListener('click', () => {
+                const offcanvas = bootstrap.Offcanvas.getInstance(document.getElementById('mobileNav'));
+                if(offcanvas) offcanvas.hide();
+            });
+        });
+        
+        const mobileSearchEl = document.getElementById('mobileSearch');
+        if(mobileSearchEl) {
+            mobileSearchEl.addEventListener('shown.bs.offcanvas', () => {
+                const input = mobileSearchEl.querySelector('input');
+                if(input) input.focus();
+            });
+        }
+    </script>
+</body>
+</html>

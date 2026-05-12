@@ -1,0 +1,55 @@
+/* ============================================
+   INVENTORY SYSTEM - MINIMAL CUSTOM CSS
+   Only for layout containers and component overrides
+   Navigation uses 100% Bootstrap classes
+   ============================================ */
+
+/* Container & Layout (Bootstrap doesn't have these exact values) */
+.site-container {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    width: 100%;
+}
+
+.wrapper {
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+}
+
+/* Card Styles (Bootstrap doesn't have hover effects by default) */
+.card { 
+    border-radius: .6rem; 
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    /* box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.12) !important; */
+    cursor: pointer;
+ }
+
+ /* Category Card Borders (Custom styling for card categories) */
+.card-spatial:hover  { border:1px solid var(--bs-success) !important; }
+.card-organic:hover  { border:1px solid var(--bs-warning) !important; }
+.card-hardware:hover { border:1px solid var(--bs-primary) !important; }
+
+/* Category Card Borders (Custom styling for card categories) */
+/* .card-spatial  { border-top: 3px solid var(--bs-success) !important; }
+.card-organic  { border-top: 3px solid var(--bs-warning) !important; }
+.card-hardware { border-top: 3px solid var(--bs-primary) !important; } */
+
+.card-spatial  .card-body i { color: var(--bs-success) !important; }
+.card-organic  .card-body i { color: var(--bs-warning) !important; }
+.card-hardware .card-body i { color: var(--bs-primary) !important; }
+
+/* Footer Elements */
+.footer-divider { 
+    width: 1px; 
+    height: 14px; 
+    background: var(--bs-border-color); 
+    display: inline-block; 
+}
+
+.footer-version { 
+    font-family: monospace; 
+}

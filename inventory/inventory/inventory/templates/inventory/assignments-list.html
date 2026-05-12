@@ -1,0 +1,205 @@
+{% extends 'inventory/base.html' %}
+{% load static %}
+{% block content %}
+
+<div class="container-fluid">
+
+  <!-- Navbar -->
+  <nav class="navbar bg-white border shadow-sm sticky-top px-4 mb-4 rounded-4 z-1">
+
+    <nav aria-label="breadcrumb" class="w-100 mb-2">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item">
+          <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted"><i class="bi bi-house me-1"></i>Home</a>
+        </li>
+        <li class="breadcrumb-item active fw-semibold" aria-current="page">Assignments</li>
+      </ol>
+    </nav>
+
+    <hr class="w-100 mt-0 mb-2 opacity-25" />
+
+    <div class="d-flex align-items-center gap-3">
+      <i class="bi bi-clipboard-check text-warning fs-2"></i>
+      <div>
+        <span class="fw-semibold d-block">Assignments</span>
+        <span class="text-muted small">Organic Inventory</span>
+      </div>
+      <div class="vr"></div>
+      <span class="badge bg-light text-dark border rounded-pill px-3 py-2">Total: {{ assignments|length }}</span>
+      <span class="badge bg-primary-subtle text-primary border rounded-pill px-3 py-2">Primary: {{ primary_count }}</span>
+      <span class="badge bg-success-subtle text-success border rounded-pill px-3 py-2">Shared: {{ shared_count }}</span>
+      <span class="badge bg-warning-subtle text-warning border rounded-pill px-3 py-2">Laboratory: {{ laboratory_count }}</span>
+      <span class="badge bg-info-subtle text-info border rounded-pill px-3 py-2">office: {{ info_count }}</span>
+
+    </div>
+
+    <div class="d-flex align-items-center gap-2 ms-auto">
+      <div class="dropdown">
+        <button class="btn btn-sm btn-light border dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-download me-1"></i>Export
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li><a class="dropdown-item"><i class="bi bi-file-pdf text-danger me-2"></i>PDF</a></li>
+          <li><a class="dropdown-item"><i class="bi bi-file-earmark-excel text-success me-2"></i>Excel</a></li>
+          <li><a class="dropdown-item"><i class="bi bi-file-earmark-csv text-primary me-2"></i>CSV</a></li>
+        </ul>
+      </div>
+      <a href="#" class="btn btn-sm btn-light border d-flex align-items-center gap-2">
+        <i class="bi bi-plus-lg"></i>
+        <span class="small fw-semibold">Add Assignment</span>
+      </a>
+      <button class="btn btn-sm btn-light border"><i class="bi bi-funnel"></i></button>
+    </div>
+
+  </nav>
+
+  <!-- Results + View Toggle -->
+  <div class="d-flex justify-content-between align-items-center px-3 mb-3">
+    <span class="text-muted small">Showing {{ assignments|length }} assignments</span>
+    <div class="btn-group btn-group-sm">
+      <button class="btn btn-light border active z-0"><i class="bi bi-grid-3x3-gap-fill"></i></button>
+      <button class="btn btn-light border"><i class="bi bi-list-ul"></i></button>
+    </div>
+  </div>
+
+  <!-- Cards -->
+  <div class="px-3">
+    <div class="row g-3" data-masonry='{"percentPosition": true, "horizontalOrder": true}'>
+
+      {% for assignment in assignments %}
+    <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+  <div class="card card-organic h-100 shadow rounded-4 overflow-hidden">
+
+    <!-- Header -->
+    <div class="card-header bg-transparent border-0 pt-3 pb-1">
+      <!-- Top Row: # + Type Badges -->
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="badge bg-light text-dark border rounded fs-6">#{{ forloop.counter }}</span>
+        <div class="d-flex align-items-center gap-2">
+          <!-- Assignment Type -->
+          <span class="badge fw-normal border rounded-pill px-3 py-2
+            {% if assignment.assignment_type == 'primary' %} bg-primary-subtle text-primary
+            {% elif assignment.assignment_type == 'shared' %} bg-success-subtle text-success
+            {% else %} bg-warning-subtle text-warning {% endif %}">
+            <i class="bi me-1
+              {% if assignment.assignment_type == 'primary' %} bi-person-check
+              {% elif assignment.assignment_type == 'shared' %} bi-people
+              {% else %} bi-person-dash {% endif %}">
+            </i>
+            {{ assignment.assignment_type|capfirst }}
+          </span>
+          <!-- Usage Type -->
+          <span class="badge fw-normal border rounded-pill px-3 py-2
+            {% if assignment.device.usage_type == 'office' %} bg-info-subtle text-info
+            {% elif assignment.device.usage_type == 'laboratory' %} bg-warning-subtle text-warning
+            {% else %} bg-secondary-subtle text-secondary {% endif %}">
+            <i class="bi me-1
+              {% if assignment.device.usage_type == 'office' %} bi-briefcase
+              {% elif assignment.device.usage_type == 'laboratory' %} bi-flask
+              {% else %} bi-question-circle {% endif %}">
+            </i>
+            {{ assignment.device.usage_type|capfirst }}
+          </span>
+        </div>
+      </div>
+      <!-- Icon + User -->
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-clipboard-check fs-5 text-warning"></i>
+        <span class="fw-bold small">
+          {{ assignment.user.name|capfirst }} {{ assignment.user.surname|capfirst }}
+        </span>
+      </div>
+    </div>
+    <!-- Serial Badges -->
+<div class="px-3 pt-2 pb-1">
+  <div class="d-flex flex-wrap gap-2">
+    <span class="text-dark small">Brand:</span>
+    <span class="fw-semibold small">{{ assignment.device.brand|capfirst }}</span>
+    <span class="text-dark small">Model:</span>
+    <span class="fw-semibold small">{{ assignment.device.model|capfirst }}</span>
+    <span class="text-dark small">Serial:</span>
+    <span class="fw-semibold small">{{ assignment.device.serial }}</span>
+  </div>
+</div>
+
+    <!-- Dates -->
+    <div class="card-body pt-2 pb-2 px-3">
+      <div class="row g-1 text-center">
+        <div class="col-6">
+          <div class="bg-light border rounded p-2">
+            <span class="fw-semibold small d-block text-success">{{ assignment.assignment_date }}</span>
+            <span class="text-muted small">Start</span>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="bg-light border rounded p-2">
+            <span class="fw-semibold small d-block text-success">{{ assignment.end_date|default:"—" }}</span>
+            <span class="text-muted small">End</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Assignment Details -->
+    <div class="px-3 pb-2">
+      <p class="text-muted small mb-1">Assignment</p>
+
+      <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+        <i class="bi bi-person small"></i>
+        <span class="text-muted small flex-grow-1">User</span>
+        <span class="badge bg-light text-muted border rounded">
+          {{ assignment.user.name|capfirst }} {{ assignment.user.surname|capfirst }}
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-2 py-1 border-bottom">
+        <i class="bi bi-envelope small"></i>
+        <span class="text-muted small flex-grow-1">Email</span>
+        <span class="badge bg-light text-muted border rounded">{{ assignment.user.email }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 py-1 {% if assignment.notes %}border-bottom{% endif %}">
+        <i class="bi bi-toggles small"></i>
+        <span class="text-muted small flex-grow-1">Usage Type</span>
+        <span class="badge bg-light text-muted border rounded">{{ assignment.device.usage_type|capfirst }}</span>
+      </div>
+      {% if assignment.notes %}
+      <div class="d-flex align-items-center gap-2 py-1">
+        <i class="bi bi-card-text small"></i>
+        <span class="text-muted small flex-grow-1">Notes</span>
+        <span class="badge bg-light text-muted border rounded">{{ assignment.notes|truncatechars:30 }}</span>
+      </div>
+      {% endif %}
+    </div>
+    <!-- Footer -->
+       <div class="card-footer bg-transparent d-flex justify-content-between align-items-center py-2">
+            <span class="small text-muted">
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="inlineCheckbox1" value="option1">
+               </div>
+             </span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1 px-2 py-1">
+                <i class="bi bi-pencil-fill" style="font-size: .7rem;"></i>
+                <span style="font-size: .75rem;">Edit</span>
+              </button>
+              <button class="btn btn-sm btn-outline-danger rounded-3 d-flex align-items-center gap-1 px-2 py-1">
+                <i class="bi bi-trash-fill" style="font-size: .7rem;"></i>
+                <span style="font-size: .75rem;">Delete</span>
+              </button>
+            </div>
+          </div>
+  </div>
+</div>
+{% empty %}
+      <div class="col-12">
+        <div class="alert alert-info text-center py-5">
+          <i class="bi bi-clipboard-check fs-1 d-block mb-3"></i>
+          <h5>No assignments Found</h5>
+          <p class="text-muted">There are no assignments in the inventory yet.</p>
+          <a href="#" class="btn btn-primary mt-3">Add Your First assignment</a>
+        </div>
+      </div>
+{% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}

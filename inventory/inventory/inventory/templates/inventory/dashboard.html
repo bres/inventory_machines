@@ -1,0 +1,454 @@
+{% extends 'inventory/base.html' %} {% load static %} {% block content %}
+
+<div class="container-fluid">
+
+  <!-- Navbar -->
+  <nav class="navbar bg-white border shadow-sm sticky-top px-4 mb-4 rounded-4 z-1">
+    <nav aria-label="breadcrumb" class="w-100 mb-2">
+      <ol class="breadcrumb mb-0 small">
+        <li class="breadcrumb-item active fw-semibold" aria-current="page">
+          <i class="bi bi-house me-1"></i>Home
+        </li>
+      </ol>
+    </nav>
+
+    <hr class="w-100 mt-0 mb-2 opacity-25" />
+
+    <div class="d-flex align-items-center gap-3 w-100">
+      <i class="bi bi-grid-3x3-gap-fill text-secondary fs-2"></i>
+      <div>
+        <span class="fw-semibold d-block">System Inventory</span>
+        <span class="text-muted small">Manage and monitor all active inventory items</span>
+      </div>
+
+      <!-- PING STATS - Compact badges pushed to the right -->
+      <div class="d-flex align-items-center gap-2 ms-auto">
+
+        <!-- Online Stats Badge with Dropdown -->
+        <div class="dropdown">
+          <div class="d-flex align-items-center gap-2 bg-success-subtle rounded-3 px-3 py-1 ping-stat-badge"
+               data-bs-toggle="dropdown"
+               aria-expanded="false">
+            <i class="bi bi-wifi text-success online-pulse"></i>
+            <div class="text-center">
+              <div class="small text-secondary lh-1">Online</div>
+              <div class="stat-number text-success" id="onlineCount">0</div>
+            </div>
+          </div>
+
+          <!-- Dropdown Menu with Full Stats -->
+          <div class="dropdown-menu dropdown-menu-end dropdown-stat p-3 mt-2 shadow-lg rounded-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h6 class="mb-0 fw-bold">
+                <i class="bi bi-activity text-success me-2"></i>Network Monitor
+              </h6>
+              <span class="badge bg-secondary rounded-pill" id="lastPingTimeBadge">Updated now</span>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <div class="bg-success-subtle rounded-3 p-2 text-center">
+                  <i class="bi bi-wifi text-success fs-5"></i>
+                  <div class="small text-secondary">Online</div>
+                  <div class="fw-bold fs-4 text-success" id="dropdownOnline">0</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="bg-danger-subtle rounded-3 p-2 text-center">
+                  <i class="bi bi-wifi-off text-danger fs-5"></i>
+                  <div class="small text-secondary">Offline</div>
+                  <div class="fw-bold fs-4 text-danger" id="dropdownOffline">0</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="bg-secondary-subtle rounded-3 p-2 text-center">
+                  <i class="bi bi-pc-display text-secondary fs-5"></i>
+                  <div class="small text-secondary">Total</div>
+                  <div class="fw-bold fs-4 text-secondary" id="dropdownTotal">0</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="bg-info-subtle rounded-3 p-2 text-center">
+                  <i class="bi bi-percent text-info fs-5"></i>
+                  <div class="small text-secondary">Uptime</div>
+                  <div class="fw-bold fs-4 text-info" id="dropdownUptime">0%</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filters Section -->
+            <div class="border-top pt-2 mt-1">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="small text-secondary mb-1">
+                    <i class="bi bi-geo-alt"></i> Area
+                  </label>
+                  <select class="form-select form-select-sm rounded-pill" id="areaSelect">
+                    <option value="all">All Areas</option>
+                    <option value="athens">Athens HQ</option>
+                    <option value="thessaloniki">Thessaloniki</option>
+                    <option value="patras">Patras</option>
+                    <option value="heraklion">Heraklion</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="small text-secondary mb-1">
+                    <i class="bi bi-calendar3"></i> Period
+                  </label>
+                  <select class="form-select form-select-sm rounded-pill" id="periodSelect">
+                    <option value="5min">5 min</option>
+                    <option value="15min" selected>15 min</option>
+                    <option value="30min">30 min</option>
+                    <option value="1hour">1 hour</option>
+                    <option value="24hour">24 hours</option>
+                  </select>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary w-100 mt-2 rounded-pill" id="refreshStatsBtn">
+                <i class="bi bi-arrow-repeat me-1"></i> Refresh
+              </button>
+            </div>
+
+            <!-- Mini Chart -->
+            <div class="border-top mt-2 pt-2">
+              <div class="small text-secondary mb-1">
+                <i class="bi bi-graph-up"></i> Trend (last 12 intervals)
+              </div>
+              <canvas id="miniPingChart" height="80" style="max-height: 80px;"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Offline Stats Badge (Compact) -->
+        <div class="bg-danger-subtle rounded-3 px-3 py-1 ping-stat-badge">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-wifi-off text-danger"></i>
+            <div class="text-center">
+              <div class="small text-secondary lh-1">Offline</div>
+              <div class="stat-number text-danger" id="offlineCount">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total/Uptime Combined Badge -->
+        <div class="bg-secondary-subtle rounded-3 px-3 py-1 ping-stat-badge">
+          <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-pc-display text-secondary"></i>
+            <div class="text-center">
+              <div class="small text-secondary lh-1">Total</div>
+              <div class="stat-number text-secondary" id="totalCount">0</div>
+            </div>
+            <div class="vr"></div>
+            <div class="text-center">
+              <div class="small text-secondary lh-1">Uptime</div>
+              <div class="stat-number text-info" id="uptimePercent">0%</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- Dashboard Cards Grid -->
+  <div class="px-3">
+    <div class="row g-3">
+
+      <!-- ── SPATIAL ── -->
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'cities-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-geo-alt mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Cities</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ cities_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'areas-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-map mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Areas</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ areas_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'buildings-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-building mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Buildings</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ buildings_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'floors-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-layers mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Floors</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ floors_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'common-areas-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-grid mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Common Areas</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ common_areas_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'rooms-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-door-open mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Rooms</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ rooms_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'spaces-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-grid-3x3-gap mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Spaces</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ spaces_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'sockets-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-spatial">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-ethernet mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Sockets</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ sockets_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- ── ORGANIC ── -->
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'general-directorates-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-diagram-3 mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Gen. Dir.</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ general_directorates_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'directorates-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-diagram-2 mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Directorates</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ directorates_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'departments-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-node-minus mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Departments</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ departments_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'offices-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-briefcase mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Offices</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ offices_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'users-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-people mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Users</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ users_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'assignments-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-organic">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-clipboard-check mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Assignments</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ assignments_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <!-- ── HARDWARE ── -->
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'desktops-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-pc-display mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Desktops</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ desktops_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'allInOnes-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-display mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">All-in-Ones</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ allInOnes_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'laptops-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-laptop mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Laptops</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ laptops_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'servers-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-server mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Servers</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ servers_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'printers-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-printer mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Printers</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ printers_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'switches-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-hdd-rack mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Switches</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ switches_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'access-points-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-router mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Access Points</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ access_points_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'phones-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-telephone mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Phones</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ phones_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'upses-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-battery-charging mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">UPS Units</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ upses_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{% url 'peripherals-list' %}" class="text-decoration-none">
+          <div class="card h-100 shadow-sm border card-hardware">
+            <div class="card-body text-center p-3">
+              <i class="bi bi-usb-symbol mb-2" style="font-size:2rem;"></i>
+              <h6 class="fw-semibold text-body-secondary mb-1">Peripherals</h6>
+              <h4 class="fw-bold text-dark mb-0">{{ peripherals_count }}</h4>
+            </div>
+          </div>
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}
